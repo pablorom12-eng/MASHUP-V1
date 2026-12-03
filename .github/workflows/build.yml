@@ -20,17 +20,20 @@ jobs:
           pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           pip install demucs
       - name: Descargar el modelo de separación de voces
-        shell: bash
+        shell: pwsh
         run: |
-          export TORCH_HOME="$PWD/torch_home"
-          python -c "from demucs.pretrained import get_model; get_model('htdemucs')"
+          $env:TORCH_HOME = Join-Path $PWD "torch_home"
+          New-Item -ItemType Directory -Force -Path $env:TORCH_HOME | Out-Null
+          python -c "from demucs.pretrained import get_model; get_model('htdemucs'); print('modelo ok')"
+          Get-ChildItem -Recurse $env:TORCH_HOME | Select-Object FullName, Length
+          if (-not (Test-Path (Join-Path $env:TORCH_HOME "hub\checkpoints"))) { throw "No se descargó el modelo" }
       - name: Compilar con PyInstaller
-        shell: bash
+        shell: pwsh
         run: |
-          pyinstaller --noconfirm --windowed --name MashupStudio \
-            --collect-all librosa --collect-all numba --collect-all llvmlite --collect-all soundfile \
-            --collect-all pylibrb --collect-all imageio_ffmpeg --collect-all demucs --collect-all PySide6 \
-            --add-data "torch_home;torch_home" app.py
+          pyinstaller --noconfirm --windowed --name MashupStudio `
+            --collect-all librosa --collect-all numba --collect-all llvmlite `
+            --collect-all pylibrb --collect-all imageio_ffmpeg --collect-all demucs --collect-all PySide6 `
+            --hidden-import soundfile --add-data "torch_home;torch_home" app.py
       - name: Instalador (un solo .exe)
         shell: pwsh
         run: |

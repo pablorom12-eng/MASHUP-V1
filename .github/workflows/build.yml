@@ -1,0 +1,47 @@
+name: Compilar Mashup Studio (Windows)
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Dependencias
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pylibrb pyinstaller
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install demucs
+      - name: Descargar el modelo de separación de voces
+        shell: bash
+        run: |
+          export TORCH_HOME="$PWD/torch_home"
+          python -c "from demucs.pretrained import get_model; get_model('htdemucs')"
+      - name: Compilar con PyInstaller
+        shell: bash
+        run: |
+          pyinstaller --noconfirm --windowed --name MashupStudio \
+            --collect-all librosa --collect-all numba --collect-all llvmlite --collect-all soundfile \
+            --collect-all pylibrb --collect-all imageio_ffmpeg --collect-all demucs --collect-all PySide6 \
+            --add-data "torch_home;torch_home" app.py
+      - name: Instalador (un solo .exe)
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MashupStudio-Setup
+          path: installer/MashupStudio-Setup.exe
+      - name: Publicar release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: installer/MashupStudio-Setup.exe

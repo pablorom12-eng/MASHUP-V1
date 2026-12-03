@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+dist/
+build/
+installer/
+torch_home/
+*.spec

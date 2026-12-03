@@ -23,10 +23,12 @@ jobs:
         shell: pwsh
         run: |
           $env:TORCH_HOME = Join-Path $PWD "torch_home"
+          $env:HF_HOME = Join-Path $PWD "torch_home\hf"
           New-Item -ItemType Directory -Force -Path $env:TORCH_HOME | Out-Null
           python -c "from demucs.pretrained import get_model; get_model('htdemucs'); print('modelo ok')"
-          Get-ChildItem -Recurse $env:TORCH_HOME | Select-Object FullName, Length
-          if (-not (Test-Path (Join-Path $env:TORCH_HOME "hub\checkpoints"))) { throw "No se descargó el modelo" }
+          $files = Get-ChildItem -Recurse -File $env:TORCH_HOME
+          $files | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200
+          if (($files | Measure-Object -Property Length -Sum).Sum -lt 10MB) { throw "No se descargó el modelo en torch_home" }
       - name: Compilar con PyInstaller
         shell: pwsh
         run: |

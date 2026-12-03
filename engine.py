@@ -361,7 +361,8 @@ def separate_stems(path, outdir, progress=lambda p, m: None):
         progress(0.0, f"Separando voz, batería y bajo de «{base}» (unos minutos, solo la primera vez)…")
         try:
             if getattr(sys, "frozen", False):                      # versión .exe: Demucs va dentro del programa
-                os.environ["TORCH_HOME"] = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(sys.executable)), "torch_home")
+                home = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(sys.executable)), "torch_home")
+                os.environ["TORCH_HOME"] = home; os.environ["HF_HOME"] = os.path.join(home, "hf"); os.environ["HF_HUB_OFFLINE"] = "1"
                 import demucs.separate as ds
                 ds.main(["-o", outdir, "-n", "htdemucs", path]); err = ""
             else:
